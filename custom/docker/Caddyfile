@@ -1,0 +1,5 @@
+https://localhost:1235 {
+	bind 127.0.0.1
+	tls internal
+	reverse_proxy host.docker.internal:1165
+}
