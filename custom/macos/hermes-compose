@@ -1,0 +1,138 @@
+#!/bin/zsh
+set -euo pipefail
+
+ROOT="/Users/vikyathbandaru/.hermes"
+SERVICE="com.hermes.agent.env"
+CONTAINER="hermes-telegram"
+DOCKER="/usr/local/bin/docker"
+SECRET_DIR="/run/hermes-secrets"
+PAUSE_FILE="${ROOT}/.keychain-watch-paused"
+SECRETS=(
+  KIMI_API_KEY
+  OPENROUTER_API_KEY
+  TELEGRAM_BOT_TOKEN
+  GITHUB_TOKEN
+  JIRA_API_TOKEN
+  LM_API_KEY
+)
+
+cd "$ROOT"
+
+container_exists() {
+  "$DOCKER" inspect "$CONTAINER" >/dev/null 2>&1
+}
+
+container_running() {
+  [[ "$("$DOCKER" inspect --format '{{.State.Running}}' "$CONTAINER" 2>/dev/null || true)" == "true" ]]
+}
+
+container_has_marker() {
+  "$DOCKER" exec "$CONTAINER" test -f "${SECRET_DIR}/$1" >/dev/null 2>&1
+}
+
+inject_secrets() {
+  container_running || return 1
+  if container_has_marker started || container_has_marker READY || container_has_marker .injecting; then
+    return 0
+  fi
+
+  if ! "$DOCKER" exec "$CONTAINER" sh -c "mkdir -p '$SECRET_DIR' && mkdir '$SECRET_DIR/.injecting'" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  for name in "${SECRETS[@]}"; do
+    if ! value="$(/usr/bin/security find-generic-password -a "$name" -s "$SERVICE" -w 2>/dev/null)"; then
+      "$DOCKER" exec "$CONTAINER" rm -f "${SECRET_DIR}/.injecting" >/dev/null 2>&1 || true
+      print -u2 "Unable to retrieve $name from Keychain (service: $SERVICE)."
+      return 1
+    fi
+    if [[ -z "$value" ]]; then
+      "$DOCKER" exec "$CONTAINER" rm -f "${SECRET_DIR}/.injecting" >/dev/null 2>&1 || true
+      print -u2 "Keychain item for $name is empty."
+      return 1
+    fi
+    if ! print -rn -- "$value" | "$DOCKER" exec -i "$CONTAINER" sh -c "umask 077; cat > '$SECRET_DIR/$name'"; then
+      unset value
+      "$DOCKER" exec "$CONTAINER" rm -f "${SECRET_DIR}/.injecting" >/dev/null 2>&1 || true
+      print -u2 "Could not pass $name into the container tmpfs."
+      return 1
+    fi
+    unset value
+  done
+
+  "$DOCKER" exec "$CONTAINER" sh -c "chmod 600 '$SECRET_DIR'/* && touch '$SECRET_DIR/READY'"
+}
+
+start_and_inject() {
+  for attempt in {1..90}; do
+    if container_running; then
+      inject_secrets
+      return $?
+    fi
+    sleep 1
+  done
+  print -u2 "Hermes container did not start in time."
+  return 1
+}
+
+watch() {
+  while true; do
+    if [[ -e "$PAUSE_FILE" ]]; then
+      sleep 5
+      continue
+    fi
+    if ! "$DOCKER" info >/dev/null 2>&1; then
+      sleep 5
+      continue
+    fi
+    if ! container_exists || ! container_running; then
+      "$DOCKER" compose up -d >/dev/null 2>&1 || { sleep 5; continue; }
+    fi
+    if container_running; then
+      inject_secrets || sleep 10
+    fi
+    sleep 3
+  done
+}
+
+if (( $# == 0 )); then
+  set -- up
+fi
+
+case "$1" in
+  watch)
+    shift
+    watch
+    ;;
+  up)
+    shift
+    rm -f "$PAUSE_FILE"
+    if (( $# == 0 )); then set -- -d; fi
+    "$DOCKER" compose up "$@"
+    start_and_inject
+    ;;
+  start)
+    shift
+    rm -f "$PAUSE_FILE"
+    "$DOCKER" compose start "$@"
+    start_and_inject
+    ;;
+  restart)
+    shift
+    "$DOCKER" compose restart "$@"
+    start_and_inject
+    ;;
+  stop)
+    shift
+    touch "$PAUSE_FILE"
+    "$DOCKER" compose stop "$@"
+    ;;
+  down)
+    shift
+    touch "$PAUSE_FILE"
+    "$DOCKER" compose down "$@"
+    ;;
+  *)
+    exec "$DOCKER" compose "$@"
+    ;;
+esac

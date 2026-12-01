@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  hermes-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hermes-gateway
+    restart: unless-stopped
+
+    environment:
+      - KIMI_API_KEY=${KIMI_API_KEY}
+      - KIMI_BASE_URL=${KIMI_BASE_URL:-https://api.moonshot.cn/v1}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_ALLOWED_USERS=${TELEGRAM_ALLOWED_USERS}
+      - TELEGRAM_HOME_CHANNEL=${TELEGRAM_HOME_CHANNEL:-}
+      - HERMES_HOME=/root/.hermes
+      - PYTHONUNBUFFERED=1
+
+    volumes:
+      - ./data/hermes:/root/.hermes
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+    # Optional: webhook mode
+    # ports:
+    #   - "8080:8080"

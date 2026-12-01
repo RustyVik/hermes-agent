@@ -1,0 +1,85 @@
+================================================================================
+HERMES AGENT - CRON JOB SETUP
+================================================================================
+
+To automate security monitoring, add these entries to your crontab.
+
+1. Edit your crontab:
+   crontab -e
+
+2. Add these lines:
+
+# Hermes Agent Security Monitoring
+# Run security check every 5 minutes
+*/5 * * * * /root/.hermes/security/monitor.sh check > /dev/null 2>&1
+
+# Weekly security review (Mondays at 9 AM)
+0 9 * * 1 /root/.hermes/security/weekly-review.sh > /dev/null 2>&1
+
+# Daily log rotation check (midnight)
+0 0 * * * find /root/.hermes/logs -name "*.log" -size +10M -exec gzip {} \; 2>/dev/null
+
+# Monthly cleanup of old archives (1st of month at 2 AM)
+0 2 1 * * find /root/.hermes/logs/archive -name "*.gz" -mtime +90 -delete 2>/dev/null
+
+================================================================================
+MANUAL SCHEDULING (if cron not available)
+================================================================================
+
+Option 1: Systemd Timer (Linux systems with systemd)
+-----------------------------------------------
+
+Create file: /etc/systemd/system/hermes-security-check.service
+
+[Unit]
+Description=Hermes Agent Security Check
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/root/.hermes/security/monitor.sh check
+
+Create file: /etc/systemd/system/hermes-security-check.timer
+
+[Unit]
+Description=Run Hermes security check every 5 minutes
+
+[Timer]
+OnCalendar=*:*:0/5
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+
+Enable:
+  sudo systemctl daemon-reload
+  sudo systemctl enable hermes-security-check.timer
+  sudo systemctl start hermes-security-check.timer
+
+Option 2: Alternative Schedulers
+--------------------------------
+
+- AWS CloudWatch Events (for EC2)
+- Kubernetes CronJobs (for K8s)
+- Jenkins Pipeline (for CI/CD environments)
+- System scheduler (Windows Task Scheduler)
+
+================================================================================
+VERIFICATION
+================================================================================
+
+After setting up, verify it's working:
+
+1. Check cron jobs:
+   crontab -l | grep hermes
+
+2. Monitor logs:
+   tail -f ~/.hermes/logs/security.log
+
+3. Check timer status (systemd):
+   systemctl list-timers --all | grep hermes
+
+4. Test manually:
+   ~/.hermes/security/monitor.sh check
+
+================================================================================

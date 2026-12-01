@@ -1,0 +1,280 @@
+model:
+  default: thinkingmachines/inkling-2-mini
+  provider: lmstudio
+  base_url: https://localhost:1235/v1
+  context_length: 262144
+  api_key: null
+fallback_providers:
+  - provider: kimi-coding
+    model: kimi-k2.5
+  - provider: openrouter
+    model: google/gemini-3-flash-preview
+toolsets:
+  - hermes-cli
+agent:
+  max_turns: 30
+  gateway_timeout: 1800
+  tool_use_enforcement: auto
+  task_completion_guidance: false
+  parallel_tool_call_guidance: false
+  disabled_toolsets:
+    - session_search
+    - delegation
+    - clarify
+    - code_execution
+    - tts
+    - vision
+terminal:
+  backend: local
+  modal_mode: auto
+  cwd: /root
+  timeout: 180
+  env_passthrough: []
+  docker_forward_env: []
+  container_cpu: 1
+  container_memory: 5120
+  container_disk: 51200
+  container_persistent: true
+  docker_volumes: []
+  docker_mount_cwd_to_workspace: false
+  persistent_shell: true
+browser:
+  inactivity_timeout: 120
+  command_timeout: 30
+  record_sessions: false
+  allow_private_urls: false
+  camofox:
+    managed_persistence: false
+checkpoints:
+  enabled: true
+  max_snapshots: 50
+file_read_max_chars: 100000
+compression:
+  enabled: true
+  threshold: 0.5
+  target_ratio: 0.2
+  protect_last_n: 20
+auxiliary:
+  vision:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 30
+    download_timeout: 30
+  compression:
+    provider: kimi-coding
+    model: kimi-k2.5
+    base_url: ''
+    api_key: ''
+    timeout: 120
+    reasoning_effort: low
+  skills_hub:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 30
+  approval:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 30
+  mcp:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 30
+  web_extract:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 360
+  session_search:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 30
+  flush_memories:
+    provider: auto
+    model: ''
+    base_url: ''
+    api_key: ''
+    timeout: 30
+display:
+  compact: false
+  personality: ''
+  resume_display: full
+  busy_input_mode: interrupt
+  bell_on_complete: false
+  show_reasoning: false
+  streaming: false
+  inline_diffs: true
+  show_cost: true
+  skin: default
+  tool_progress_command: false
+  tool_preview_length: 0
+privacy:
+  redact_pii: false
+tts:
+  provider: edge
+  edge:
+    voice: en-US-AriaNeural
+  elevenlabs:
+    voice_id: pNInz6obpgDQGcFmaJgB
+    model_id: eleven_multilingual_v2
+  openai:
+    model: gpt-4o-mini-tts
+    voice: alloy
+  neutts:
+    ref_audio: ''
+    ref_text: ''
+    model: neuphonic/neutts-air-q4-gguf
+    device: cpu
+stt:
+  enabled: true
+  local:
+    model: base
+    language: ''
+  openai:
+    model: whisper-1
+  provider: local
+voice:
+  record_key: ctrl+b
+  max_recording_seconds: 120
+  auto_tts: false
+  silence_threshold: 200
+  silence_duration: 3.0
+human_delay:
+  mode: 'off'
+  min_ms: 800
+  max_ms: 2500
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+  memory_char_limit: 2200
+  user_char_limit: 1375
+  provider: ''
+delegation:
+  model: ''
+  provider: ''
+  base_url: ''
+  api_key: ''
+  max_iterations: 250
+prefill_messages_file: ''
+skills:
+  external_dirs: []
+  disabled:
+    - github-pr-workflow
+    - jira-operations
+    - github-code-review
+    - github-issues
+    - github-repo-management
+    - github-auth
+    - github-pr-verification
+    - codebase-inspection
+    - architecture-diagram
+    - ascii-art
+    - ascii-video
+    - baoyu-infographic
+    - claude-design
+    - comfyui
+    - design-md
+    - excalidraw
+    - humanizer
+    - manim-video
+    - p5js
+    - popular-web-designs
+    - pretext
+    - sketch
+    - songwriting-and-ai-music
+    - touchdesigner-mcp
+    - minecraft-modpack-server
+    - pokemon-player
+    - find-nearby
+    - xitter
+    - xurl
+    - godmode
+    - openhue
+    - gif-search
+    - heartmula
+    - songsee
+    - youtube-content
+timezone: ''
+discord:
+  require_mention: true
+  free_response_channels: ''
+  auto_thread: true
+  reactions: true
+approvals:
+  mode: manual
+  timeout: 60
+  destructive_slash_confirm: false
+command_allowlist:
+  - script execution via heredoc
+security:
+  redact_secrets: true
+  website_blocklist:
+    enabled: false
+    domains: []
+    shared_files: []
+cron:
+  wrap_response: true
+logging:
+  level: INFO
+  max_size_mb: 5
+  backup_count: 3
+onboarding:
+  seen:
+    busy_input_prompt: true
+_config_version: 55
+provider_routing:
+  sort: price
+smart_model_routing:
+  enabled: false
+  max_simple_chars: 160
+  max_simple_words: 28
+  cheap_model: {}
+TELEGRAM_HOME_CHANNEL: '7191329338'
+mcp_servers:
+  github:
+    command: npx
+    args:
+      - -y
+      - '@missionsquad/mcp-github'
+    env:
+      GITHUB_TOKEN: ${GITHUB_TOKEN}
+    timeout: 60
+  atlassian:
+    command: npx
+    args:
+      - -y
+      - mcp-remote
+      - https://mcp.atlassian.com/v1/mcp
+    env:
+      JIRA_URL: ${JIRA_URL}
+      JIRA_EMAIL: ${JIRA_EMAIL}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN}
+    timeout: 120
+  jira:
+    command: npx
+    args:
+      - -y
+      - mcp-jira-cloud
+    env:
+      JIRA_URL: ${JIRA_URL}
+      JIRA_EMAIL: ${JIRA_EMAIL}
+      JIRA_API_TOKEN: ${JIRA_API_TOKEN}
+    timeout: 60
+plugins:
+  enabled:
+    - qqbot
+    - weixin
+  disabled: []
+_default_plugins_installed:
+  - qqbot
+  - weixin

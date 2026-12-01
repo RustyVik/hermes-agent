@@ -1,0 +1,64 @@
+services:
+  hermes:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: hermes-agent-v2
+    container_name: hermes-telegram
+    restart: on-failure
+    # We explicitly call the hermes binary
+    # Keychain secrets are delivered to this in-memory directory by hermes-compose.
+    volumes:
+      - ./.env:/root/.hermes/.env
+      - ./keychain-entrypoint.sh:/usr/local/bin/hermes-keychain-entrypoint:ro
+      - hermes_data:/root/.hermes
+      - claude_code_data:/root/.claude
+      - antigravity_cli_data:/root/.gemini/antigravity-cli
+      - caddy_ca:/run/caddy-ca:ro
+      - "/Users/vikyathbandaru/Claude:/root/.hermes/Claude:rw"
+      - "/Users/vikyathbandaru/Antigravity:/root/.hermes/Antigravity:rw"
+      - "/Users/vikyathbandaru/Hermes:/root/.hermes/Hermes:rw"
+    tmpfs:
+      - /run/hermes-secrets:mode=0700
+    entrypoint: ["/bin/sh", "/usr/local/bin/hermes-keychain-entrypoint"]
+    command: ["python", "-m", "gateway.run"]
+
+    # Ensuring the container knows where to look for config
+    working_dir: /root
+    environment:
+      - HERMES_HOME=/root/.hermes
+
+  lmstudio-https:
+    image: caddy:2-alpine
+    container_name: hermes-lmstudio-https
+    restart: unless-stopped
+    # Share only Hermes' network namespace. No host port is published, and the
+    # listener below is loopback-only inside that namespace.
+    network_mode: "service:hermes"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - caddy_ca:/shared
+    command:
+      - sh
+      - -c
+      - |
+        caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
+        caddy_pid=$!
+        while [ ! -s /data/caddy/pki/authorities/local/root.crt ]; do
+          kill -0 "$$caddy_pid" || exit 1
+          sleep 1
+        done
+        cp /data/caddy/pki/authorities/local/root.crt /shared/root.crt
+        chmod 644 /shared/root.crt
+        wait "$$caddy_pid"
+
+volumes:
+  hermes_data:
+    external: true
+  claude_code_data:
+  antigravity_cli_data:
+  caddy_data:
+  caddy_config:
+  caddy_ca:

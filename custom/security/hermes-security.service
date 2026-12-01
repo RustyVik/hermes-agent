@@ -1,0 +1,27 @@
+[Unit]
+Description=Hermes Agent Security Monitor
+Documentation=https://github.com/pricesmart/elysium-dm-code
+After=network.target
+
+[Service]
+Type=simple
+User=root
+ExecStart=/root/.hermes/security/monitor.sh daemon
+ExecStop=/bin/kill -TERM $MAINPID
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hermes-security
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/root/.hermes/logs
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

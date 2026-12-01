@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+if [ "$PWD" = /root ] || [ "$PWD" = /root/.hermes ]; then
+    cd /root/.hermes/Antigravity
+fi
+
+exec /opt/antigravity-cli/agy "$@"
