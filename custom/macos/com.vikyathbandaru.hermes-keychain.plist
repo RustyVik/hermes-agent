@@ -6,6 +6,8 @@
   <string>com.vikyathbandaru.hermes-keychain</string>
   <key>ProgramArguments</key>
   <array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-s</string>
     <string>/Users/vikyathbandaru/.hermes/hermes-compose</string>
     <string>watch</string>
   </array>
